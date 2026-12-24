@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
-<meta name="version" content="1.0">
+<meta name="version" content="1.1">
 <meta name="description" content="요소를 콩팥으로 데려가 나가는 길을 고르고, 네프론의 벽 두 곳에서 물질을 손으로 옮겨 오줌이 만들어지는 과정을 모식도로 완성하는 가상실험실">
 <meta property="og:title" content="송쌤과학 가상실험실 | 콩팥과 오줌의 생성">
 <meta property="og:description" content="토리의 벽과 세뇨관의 벽에서 물질을 직접 옮겨 오줌을 만들어요.">
@@ -367,6 +367,8 @@ figure.mini{margin:0;position:sticky;top:8px;border:1px solid var(--line-1);bord
 .hintp,.modelp,.revp{margin-top:8px;padding:10px 12px;border-radius:var(--r-2);font:400 15px/1.65 var(--font-ui)}
 .hintp{background:var(--warn-soft)}
 .hintp p,.modelp p{margin:0}
+.hintp .hint-more{margin-top:8px}
+.hintp .hint2{margin-top:8px;padding-top:8px;border-top:1px solid var(--line-1);outline:none}
 .hintp small{display:block;margin-top:4px;color:var(--text-2);font-size:12px}
 .modelp{background:var(--ok-soft)}
 .modelp h4,.revp h4{margin:0 0 4px;font:800 13px/1.3 var(--font-ui)}
@@ -539,6 +541,10 @@ figure.mini{margin:0;position:sticky;top:8px;border:1px solid var(--line-1);bord
   --kd-glu-0:#9ADBD2; --kd-glu-1:#93A135; --kd-glu-2:#74431D;
   --kd-pro-0:#F2E07A; --kd-pro-1:#98B83A; --kd-pro-2:#3A8257;
 }
+
+/* ── 6-7 추가: 에너지 표시 칸 · 멈춘 기관계 (6-7 설계서 8절, 2026-12-24). 불꽃 · 번개 꼴을 쓰지 않고 칸 수와 글자를 늘 함께 쓴다 ── */
+:root{ --cr-energy:#E8891A; --cr-energy-line:#7A4300; --cr-energy-off:rgba(120,120,120,.35); --cr-stop:#6B7480; }
+:root[data-theme="dark"]{ --cr-energy:#FFA63D; --cr-energy-line:#3A2100; --cr-stop:#A8B2BD; }
 
 /* 6-6 콩팥과 오줌의 생성 — 이 실험실만의 규칙(.kd-). 밝은 판(.kd-pane)의 색은 두 테마 공통(설계서 8절) */
 :root{--focus-stage:#0F4C8A}
@@ -738,6 +744,7 @@ figure.mini{margin:0;position:sticky;top:8px;border:1px solid var(--line-1);bord
 .kd-rr .rd{display:inline-flex;align-items:center;gap:5px;color:var(--text-2)}.kd-rr .rd i{width:16px;height:16px;border-radius:4px;border:1px dashed var(--line-2)}.kd-rr .rd.on{color:var(--text-1)}.kd-rr .rd.on i{border:1px solid rgb(127 140 150/.8)}
 .kd-rr .kd-seg button{font-size:12.5px;padding:0 4px;letter-spacing:-.03em}
 .kd-rr .kd-seg.off{border-style:dashed}
+.kd-rr .kd-seg:not(.off) button:not(:disabled):not([aria-pressed="true"]){color:var(--text-1);background:var(--surface-1);box-shadow:inset 0 0 0 1px var(--line-2)}
 
 /* 원리 카드 · 간이 실험 · 표 그림 */
 .tcard figure{padding:8px}.tcard figure .kd-svg{width:100%;height:auto;max-height:340px}
@@ -763,7 +770,7 @@ figure.mini{margin:0;position:sticky;top:8px;border:1px solid var(--line-1);bord
 @media (max-width:1179px),(orientation:portrait),(max-height:530px){
   .screen:not([data-screen="quest"]){overflow-y:auto;overscroll-behavior:contain}
   .kd-lab{height:auto;min-height:100%;display:flex;flex-direction:column}
-  .kd-guide{flex-direction:row;align-items:center;justify-content:space-between;min-height:72px;padding:8px 14px;border-left:0}
+  .kd-guide{position:sticky;top:0;z-index:20;flex-direction:row;align-items:center;justify-content:space-between;min-height:72px;padding:8px 14px;border-left:0}
   .kd-guide p{font-size:15px;line-height:1.45}.kd-guide .btn{flex:none;align-self:center}
   .kd-board{padding:8px;overflow:visible}
   .kd-board>.save-btn{right:8px;top:8px}
@@ -1114,6 +1121,7 @@ const SS = (() => {
     store.set('screen', id);
     if (CFG.onScreen) CFG.onScreen(id, prev);
     fitTop();   // 고른 탭은 굵은 글자라 폭이 바뀜
+    if (prev !== id) { const mn = document.querySelector('main.app'); if (mn) mn.scrollTop = 0; }   // 휴대폰: 앞 탭에서 굴린 자리가 남지 않게
     if (CFG.onResize) requestAnimationFrame(CFG.onResize);
   }
   function tabBadge(id, text) {
@@ -1692,8 +1700,9 @@ svg .drag-target.drag-over{stroke-dasharray:none;stroke-width:3}
   return { make, history, coach, get active() { return active; } };
 })();
 
-/* ═══════ 송쌤과학 중2 가상실험실 공통 부품 v3.0 — 탐구 질문 (전역 Quest, §9) ═══════
+/* ═══════ 송쌤과학 중2 가상실험실 공통 부품 v3.1 — 탐구 질문 (전역 Quest, §9) ═══════
    shell_v3.js(SS) 다음에 넣는다. SS.init을 부른 뒤에 Quest.create를 부른다(store가 실험실 id를 알아야 한다).
+   v3.1: 힌트 글에 「<br><b>그래도 어렵다면</b>」이 있으면 그 뒤는 ‘한 단계 더 보기’를 눌러야 보인다(한 번에 다 보이면 단계로 좁혀지지 않음).
    정책: 힌트는 잠그지 않음 · min자 이상 쓰면 모범 답안 단추 활성 · 확인창 · 열면 처음 답안 readonly 잠금 + 다시 쓰기 칸.
    const quest = Quest.create({ mount, key:'q', min:20, lead, questions:[{id,title,q,hint,model}], minis:{[id]:{title,how,ar,make,controls,act,sync}}, onProgress, onReport });
    반환: { render(), step(dt), progress(), items(), data(), wipe(), figSvg(qid), questions, open(qid) } */
@@ -1713,6 +1722,11 @@ const Quest = (() => {
     const progress = () => Q.filter(q => len(answers[q.id]) >= MIN).length;
 
     /* ── 그리기 ── */
+    function hintHtml(q) {
+      const m = String(q.hint).split(/\s*<br>\s*(?=<b>그래도 어렵다면<\/b>)/);
+      if (m.length < 2) return `<p>${q.hint}</p>`;
+      return `<p>${m[0]}</p><button type="button" class="btn small hint-more" data-hint2="${q.id}" aria-controls="${P}hint2-${q.id}">한 단계 더 보기</button><p class="hint2" id="${P}hint2-${q.id}" tabindex="-1" hidden>${m.slice(1).join('<br>')}</p>`;
+    }
     function cardHtml(q, i) {
       const M = minis[q.id], id = q.id;
       return `<details class="qcard" id="${P}card-${id}" data-q="${id}" ${i === 0 ? 'open' : ''}>
@@ -1726,7 +1740,7 @@ const Quest = (() => {
           <textarea id="${P}ans-${id}" data-ans="${id}" rows="5" placeholder="관찰한 내용을 바탕으로 내 문장으로 설명해 보세요. (두세 문장이면 충분합니다)"></textarea>
           <div class="arow"><span class="cnt num" id="${P}cnt-${id}">0자</span><span class="lockline" id="${P}lk-${id}" hidden>🔒 처음 답안은 그대로 남겨 두었어요. 아래 다시 쓰기 칸에 새로 정리해 보세요.</span></div>
           <div class="abtns"><button class="btn small" data-hint="${id}" aria-expanded="false" aria-controls="${P}hint-${id}">💡 힌트 보기</button><button class="btn small" data-model="${id}" aria-controls="${P}model-${id}">📖 모범 답안 보기</button></div>
-          <div class="hintp" id="${P}hint-${id}" hidden><p>${q.hint}</p><small>힌트는 답안을 잠그지 않아요.</small></div>
+          <div class="hintp" id="${P}hint-${id}" hidden>${hintHtml(q)}<small>힌트는 답안을 잠그지 않아요.</small></div>
           <div class="modelp" id="${P}model-${id}" hidden><h4>모범 답안 · 이렇게 쓰면 좋아요</h4><p>${q.model}</p></div>
           <div class="revp" id="${P}revp-${id}" hidden><h4>✏️ 모범 답안을 보고 다시 쓰기</h4><p class="revnote">처음 쓴 답안은 그대로 남습니다. 모범 답안과 견주어 빠뜨린 내용을 채워 내 문장으로 다시 정리해 보세요.</p>
             <textarea id="${P}rv-${id}" data-rv="${id}" rows="4" placeholder="모범 답안에서 새로 알게 된 내용을 넣어 다시 써 보세요." aria-label="${i + 1}번 다시 쓴 답안"></textarea><span class="cnt num" id="${P}rcnt-${id}">0자</span></div>
@@ -1850,6 +1864,7 @@ const Quest = (() => {
         if (!p.hidden && !hints[d.hint]) { hints[d.hint] = true; store.set(SK.hints, hints); syncCard(d.hint); }
         return;
       }
+      if (d.hint2) { const p = $m(`#${P}hint2-${d.hint2}`); p.hidden = false; t.hidden = true; p.focus({ preventScroll: true }); return; }
       if (d.model) { askModel(d.model); return; }
       if (t.hasAttribute('data-mini-reset')) { const f = t.closest('.mini'); if (f) miniReset(f.dataset.q); return; }
       if (d.mini && t.tagName === 'BUTTON') { const f = t.closest('.mini'); if (f) miniAct(f.dataset.q, d.mini, d.v != null ? d.v : null, t); return; }
@@ -2926,10 +2941,11 @@ const GUIDE = {
     r: (k, r, d) => { const P = ` (${d.reabTried + (d.secDone ? 1 : 0)}/${d.tubeKinds.length + 1})`; return (!r.ok ? `${josa(KN(k), '은/는')} ${josa(ND('CP'), '으로/로')} 돌아가지 않았어요. ${ND('TU')}에 그대로 있어요.` : r.why === 'all' ? `${KN(k)} ${r.n}개가 모두 ${josa(ND('CP'), '으로/로')} 돌아갔어요. ${ND('TU')}에는 ${josa(KN(k), '이/가')} 남지 않았어요.` : `${KN(k)} ${Kidney.filtered(k)}개 가운데 ${r.n}개가 ${josa(ND('CP'), '으로/로')} 돌아갔어요. ${ND('TU')}에는 ${Kidney.filtered(k) - r.n}개가 남았어요.`) + P; },
     s: (k, r, d) => r.ok ? `${ND('CP')}에 남아 있던 ${KN(k)} ${r.n}개가 ${josa(ND('TU'), '으로/로')} 나갔어요. ${ND('TU')}의 ${josa(KN(k), '은/는')} ${d.T2[k]}개가 되었어요. (${d.reabTried + (d.secDone ? 1 : 0)}/${d.tubeKinds.length + 1})` : `${josa(KN(k), '은/는')} ${josa(ND('TU'), '으로/로')} 나가지 않았어요.`,
     s2done: d => { const U = d.kinds.filter(k => d.urine[k] > 0), N = d.kinds.filter(k => !d.urine[k]); return `세뇨관 끝에 남은 것은 ${U.map((k, i) => { const w = `${KN(k)} ${d.urine[k]}개`; return i < U.length - 1 ? josa(w, '과/와') + ' ' : w; }).join('')}예요. 이것이 오줌이 되어 ${josa(ND('UR'), '으로/로')} 나가요. ${josa(list(N), '은/는')} 모두 ${josa(ND('KV'), '으로/로')} 나가는 혈액에 있어요. 이제 화살표에 이름을 붙여요.`; },
-    s3: d => `화살표 ㉠㉡㉢에 이름 칩을 끌어다 붙여요. (${d.named}/3)`,
-    heldChip: v => `‘${MV[v]}’ 칩을 들었어요. 붙일 이름 자리 ㉠㉡㉢ 가운데 하나를 눌러요.`,
-    wrong: s => ({ a1: `㉠은 ${ND('GL')}에서 ${josa(ND('BM'), '으로/로')} 가는 화살표예요.`, a2: `㉡은 ${ND('TU')}에서 ${josa(ND('CP'), '으로/로')} 가는 화살표예요.`, a3: `㉢은 ${ND('CP')}에서 ${josa(ND('TU'), '으로/로')} 가는 화살표예요.` }[s] + ' 이 방향으로 물질이 움직인 일의 이름을 다시 골라 보세요.'),
-    s3done: () => `내 모식도를 완성했어요. ${ND('GL')} → ${josa(ND('BM'), '은/는')} ${MV.filter}, ${ND('TU')} → ${josa(ND('CP'), '은/는')} ${MV.reabsorb}, ${ND('CP')} → ${josa(ND('TU'), '은/는')} ${MV.secrete}예요. ‘결과 저장’으로 남기고 03에서 오줌을 검사해 봐요.`,
+    mean: { filter: '혈액 속의 작은 물질이 걸러져 빠져나가는 일', reabsorb: '빠져나간 물질이 혈액으로 다시 들어가는 일', secrete: '혈액에 남아 있던 노폐물을 더 내보내는 일' },
+    s3: d => `화살표 ㉠㉡㉢에 이름 칩을 끌어다 붙여요. 칩을 누르면 낱말의 뜻을 볼 수 있어요. (${d.named}/3)`,
+    heldChip: v => `‘${MV[v]}’는 ${GUIDE.neph.mean[v]}이에요. 붙일 이름 자리 ㉠㉡㉢ 가운데 하나를 눌러요.`,
+    wrong: (s, v) => `${v ? `‘${MV[v]}’는 ${GUIDE.neph.mean[v]}이에요. ` : ''}` + ({ a1: `㉠은 ${ND('GL')}에서 ${josa(ND('BM'), '으로/로')} 가는 화살표예요.`, a2: `㉡은 ${ND('TU')}에서 ${josa(ND('CP'), '으로/로')} 가는 화살표예요.`, a3: `㉢은 ${ND('CP')}에서 ${josa(ND('TU'), '으로/로')} 가는 화살표예요.` }[s] + ' 이 방향에 맞는 이름을 다시 골라 보세요.'),
+    s3done: () => `내 모식도를 완성했어요. ${ND('GL')} → ${josa(ND('BM'), '은/는')} ${MV.filter}, ${ND('TU')} → ${josa(ND('CP'), '은/는')} ${MV.reabsorb}, ${ND('CP')} → ${josa(ND('TU'), '은/는')} ${MV.secrete}예요. 사진기 단추(결과 저장)로 남기고 03에서 오줌을 검사해 봐요.`,
   },
   test: {
     start: () => '세 사람의 오줌을 흉내 낸 교육용 인공 오줌 ㉮㉯㉰예요. 검사지를 끌어 컵에 담가 보세요.',
@@ -2948,14 +2964,14 @@ const GUIDE = {
 };
 const FINDS = [`요소를 ${ND('BL')}까지 데려가기`, `적혈구를 ${ND('VC')}까지 데려가기`, `${josa(ND('BL'), '을/를')} 눌러 오줌 내보내기`];
 const WALK = { urea: Kidney.walk('urea').slice(0, 5), rbc: Kidney.walk('rbc') };
-const FEWNOTE = `실제로는 콩팥을 지난 혈액에도 요소가 조금 남아요.`;
+const FEWNOTE = `실제로는 콩팥을 한 번 지난 혈액에도 요소가 많이 남아 있어요. 들어갈 때보다 줄어들 뿐이에요.`;
 
 /* ═════ 원리 카드 6장 ═════ */
 const SMALL = list(KINDS.filter(k => Kidney.sub(k).size === 'small'));
 const theory = () => `
   <article class="tcard"><h3>① 노폐물과 배설</h3><div class="sysline" data-fig="line"></div>
-    <p>세포가 영양소를 분해해 에너지를 얻을 때 이산화 탄소, 물, 암모니아 같은 노폐물이 생겨요. 이산화 탄소는 허파에서 날숨으로 나가고, 물은 날숨이나 오줌으로 나가요.</p>
-    <p>단백질이 분해될 때 생기는 암모니아는 독성이 강해서 <b>간에서 독성이 약한 요소로 바뀐 다음</b> 혈액에 실려 콩팥으로 가요. 콩팥에서 오줌을 만들어 노폐물을 몸 밖으로 내보내는 과정이 <b>배설</b>이에요.</p></article>
+    <p>세포가 영양소를 분해해 에너지를 얻을 때 노폐물이 생겨요. 이산화 탄소, 물, 암모니아가 노폐물이에요. 이산화 탄소는 허파에서 날숨으로 나가고, 물은 날숨이나 오줌으로 나가요.</p>
+    <p>단백질이 분해될 때 생기는 암모니아는 독성이 강해요. 그래서 <b>간에서 독성이 약한 요소로 바뀐 다음</b> 혈액에 실려 콩팥으로 가요. 콩팥에서 오줌을 만들어 노폐물을 몸 밖으로 내보내는 과정이 <b>배설</b>이에요.</p></article>
   <article class="tcard"><h3>② 배설계</h3><figure data-fig="organs"></figure>
     <p>배설계는 <b>콩팥, 오줌관, 방광, 요도</b>로 이루어져 있어요. 콩팥에서 만들어진 오줌은 오줌관을 지나 방광에 모였다가 요도를 통해 몸 밖으로 나가요. 오줌을 만드는 곳은 콩팥이고, 모아 두는 곳은 방광이에요.</p></article>
   <article class="tcard"><h3>③ 네프론</h3><div class="figs2"><figure data-fig="section"></figure><figure data-fig="nephron"></figure></div>
@@ -2965,13 +2981,13 @@ const theory = () => `
   <article class="tcard"><h3>⑤ ${MV.reabsorb}와 ${MV.secrete}</h3><figure data-fig="lens2"></figure>
     <p>여과된 액체가 세뇨관을 지나는 동안 몸에 필요한 물질은 세뇨관을 감싼 모세혈관으로 되돌아가요(<b>재흡수</b>). 포도당과 아미노산은 모두, ${OPTIONS.salt ? '물과 무기염류는' : '물은'} 대부분 재흡수돼요. 여과되지 않고 혈액에 남아 있던 노폐물은 모세혈관에서 세뇨관으로 나가요(<b>분비</b>).</p></article>
   <article class="tcard"><h3>⑥ 오줌에 있는 것, 없는 것</h3><div data-fig="table"></div>
-    <p>건강한 사람의 오줌에는 포도당·아미노산·단백질·혈구가 없어요. 포도당과 아미노산은 여과되지만 모두 재흡수되고, 단백질과 혈구는 처음부터 여과되지 않기 때문이에요. 세뇨관 끝에 남은 물과 요소${OPTIONS.salt ? '와 무기염류' : ''}가 오줌이 되어 ${OPTIONS.pelvis ? '콩팥깔때기에 모인 다음 ' : ''}오줌관으로 나가요.</p></article>`;
+    <p>건강한 사람의 오줌에는 포도당·아미노산·단백질·혈구가 없어요. 포도당과 아미노산은 여과되지만 모두 재흡수되고, 단백질과 혈구는 처음부터 여과되지 않기 때문이에요. 세뇨관 끝에 남은 물과 요소${OPTIONS.salt ? '와 무기염류' : ''}가 오줌이 되어 ${OPTIONS.pelvis ? '콩팥깔때기에 모인 다음 ' : ''}오줌관으로 나가요. 물이 대부분 재흡수되어 오줌에서는 요소가 진해져요.</p></article>`;
 
 /* ═════ 도움말 ═════ */
 const HELP = {
   how: '<ol class="tb-list"><li><b>01 배설계</b> 표식을 끌어 콩팥에 놓고, 콩팥에서 나가는 길을 골라요. 방광은 눌러서 비워요.</li><li><b>02 네프론</b> 물질 무리를 끌어 벽 건너편으로 옮겨 봐요. 눌러도 돼요. 끝나면 화살표에 이름을 붙여요.</li><li><b>03 오줌 검사</b> 검사지를 컵에 담갔다가 비색표에 대고 같은 색을 골라요.</li><li><b>04 탐구 질문</b> 간이 실험으로 확인하며 답을 써요.</li></ol>',
   keys: `<ul class="tb-list"><li><b>공통</b> Tab — 옮겨 다니기 / Enter · Space — 들기 · 놓기 · 누르기 / 화살표 — 놓을 곳 고르기 / Esc — 취소 / Ctrl+Z — 되돌리기</li><li><b>02</b> 1 ~ ${KINDS.length} — 물질 무리 옮겨 보기(왼쪽부터)</li></ul>`,
-  model: `<ul><li>물질의 수는 관계를 보여 주려고 정한 모형 값이에요(실제 개수나 농도가 아니에요). 작은 물질은 종류에 관계없이 4개에 3개꼴로 빠져나가게 했어요.</li><li>실제 콩팥에서는 혈액이 한 번 지날 때 요소가 모두 빠지지는 않고, 요소도 일부 재흡수돼요.</li><li>혈액의 붉은색과 푸른색은 구분하려고 입힌 색이에요. 푸른 줄무늬는 산소가 적은 혈액이에요.</li><li>03의 오줌은 교육용 인공 오줌이고 검사지와 비색표의 색은 수업용으로 정한 것이라 실제 제품과 달라요. 이 실험실은 진단 도구가 아니에요.</li></ul>`,
+  model: `<ul><li>물질의 수는 관계를 보여 주려고 정한 모형 값이에요(실제 개수나 농도가 아니에요). 작은 물질은 종류에 관계없이 4개에 3개꼴로 빠져나가게 했어요.</li><li>실제 콩팥에서는 혈액이 한 번 지날 때 요소가 모두 빠지지는 않고, 요소도 일부 재흡수돼요.</li><li>실제로는 혈액 속 포도당이 너무 많아 다 재흡수되지 못해서 오줌에 포도당이 나오는 때가 많아요.</li><li>혈액의 붉은색과 푸른색은 구분하려고 입힌 색이에요. 푸른 줄무늬는 산소가 적은 혈액이에요.</li><li>03의 오줌은 교육용 인공 오줌이고 검사지와 비색표의 색은 수업용으로 정한 것이라 실제 제품과 달라요. 이 실험실은 진단 도구가 아니에요.</li></ul>`,
   source: '<p>2022 개정 중학교 과학 ‘동물과 에너지’ — 성취기준 [9과13-04]에 맞추어 만들었어요. 일부 그림은 생성형 AI로 만들었습니다. · 만든 곳: 송쌤과학</p>',
 };
 
@@ -2980,17 +2996,17 @@ const LEAD = '02와 03에서 본 것을 근거로 답해요. 문항마다 작은
 const NK = NUM_KO[KINDS.length];
 const QUESTIONS = [
   { id: 'q1', title: '빠져나간 것과 빠져나가지 못한 것',
-    q: `토리로 들어온 혈액 속 ${NK} 가지 물질을 토리의 벽에 대 보았다. 보먼주머니로 빠져나간 것과 빠져나가지 못한 것을 나누어 쓰고, 두 무리의 눈에 보이는 차이를 써 보자.`,
+    q: `토리로 들어온 혈액 속 ${NK} 가지 물질을 토리의 벽에 대 보세요. 보먼주머니로 빠져나간 것과 빠져나가지 못한 것을 나누어 쓰고, 두 무리의 눈에 보이는 차이를 써 보세요.`,
     hint: `<b>먼저</b> ${NK} 가지를 모두 ‘${TERMS.wallG}’에 대 보고, 벽의 틈과 물질의 크기를 견주어 보세요.<br><b>그래도 어렵다면</b> 「‘보먼주머니 속’으로 간 것은 (　), (　), (　), (　)이고, ‘토리 속 혈액’에 남은 (　)과 (　)는 벽의 틈보다 (　).」에 맞춰 써 보세요.`,
     model: `<mark>${josa(SMALL, '은/는')}</mark> 토리의 벽을 지나 보먼주머니로 빠져나갔고, <mark>단백질과 혈구는</mark> 빠져나가지 못했다. 빠져나간 것은 <mark>크기가 작고</mark>, 빠져나가지 못한 것은 벽의 틈보다 <mark>크기가 크다</mark>.` },
   { id: 'q2', title: '포도당은 없고 요소는 많은 까닭',
-    q: '보먼주머니로 빠져나간 액체에는 포도당이 있지만 오줌에는 포도당이 없다. 요소는 오줌에 더 많다. 세뇨관과 모세혈관 사이에서 포도당과 요소가 어떻게 움직였는지를 근거로 그 까닭을 설명해 보자.',
+    q: '보먼주머니로 빠져나간 액체에는 포도당과 요소가 모두 있어요. 그런데 오줌에는 포도당이 없고 요소는 더 많아요. 세뇨관과 모세혈관 사이에서 두 물질이 어떻게 움직였는지를 근거로 까닭을 설명해 보세요.',
     hint: '<b>먼저</b> ‘세뇨관 속’ 포도당과 요소를 위로, ‘모세혈관 속 혈액’의 요소를 아래로 끌어 보고 세뇨관에 남은 수를 견주어 보세요.<br><b>그래도 어렵다면</b> 「포도당은 세뇨관에서 모세혈관으로 모두 (　)되어 오줌에 없다. 요소는 (　)되지 않고, 혈액에 남아 있던 것까지 세뇨관으로 (　)되어 오줌에 많다.」에 맞춰 써 보세요.',
-    model: '포도당은 세뇨관을 지나는 동안 모세혈관으로 <mark>모두 재흡수되어</mark> 오줌에 남지 않는다. 요소는 <mark>재흡수되지 않고</mark>, 여과되지 않고 혈액에 남아 있던 요소까지 모세혈관에서 세뇨관으로 <mark>분비되어</mark> 오줌에 더 많아진다.' },
+    model: '포도당은 세뇨관을 지나는 동안 모세혈관으로 <mark>모두 재흡수되어</mark> 오줌에 남지 않는다. 요소는 <mark>재흡수되지 않고</mark>, 여과되지 않고 혈액에 남아 있던 요소까지 모세혈관에서 세뇨관으로 <mark>분비되어</mark> 오줌에 더 많아진다. 게다가 물이 대부분 재흡수되므로 오줌 속 요소는 훨씬 진해진다.' },
   { id: 'q3', title: '검출된 까닭 예측하기',
-    q: '오줌 검사에서 한 사람은 포도당이, 다른 사람은 단백질이 검출되었다. 두 사람은 각각 여과·재흡수·분비 가운데 어느 과정에 문제가 생긴 것일지 먼저 예측하고, 간이 실험으로 확인한 뒤 까닭을 써 보자.',
+    q: '오줌 검사에서 한 사람은 포도당이, 다른 사람은 단백질이 검출되었어요. 여과·재흡수·분비 가운데 어느 과정에 문제가 생겼을지 먼저 예측하세요. 그다음 간이 실험으로 확인하고 까닭을 써 보세요.',
     hint: '<b>먼저</b> 세 조건에서 차례로 포도당과 단백질을 옮겨 보고, ‘오줌에’ 남은 수가 달라지는 조건을 찾으세요.<br><b>그래도 어렵다면</b> 「포도당이 검출된 사람은 (　) 과정에, 단백질이 검출된 사람은 (　) 과정에 문제가 있다. 건강한 콩팥에서 포도당은 모두 (　)되고, 단백질은 크기가 커서 (　)되지 않기 때문이다.」에 맞춰 써 보세요.',
-    model: '포도당이 검출된 사람은 <mark>재흡수</mark>에, 단백질이 검출된 사람은 <mark>여과</mark>에 문제가 있다. 포도당은 여과된 뒤 세뇨관에서 모두 재흡수되어야 하는데 다 재흡수되지 못해 오줌에 남았고, 단백질은 크기가 커서 여과되지 않아야 하는데 토리의 벽이 상해 빠져나온 것이다.' },
+    model: '포도당이 검출된 사람은 <mark>재흡수</mark>에 문제가 있다. 여과된 포도당이 다 재흡수되지 못해 오줌에 남았다. 단백질이 검출된 사람은 <mark>여과</mark>에 문제가 있다. 토리의 벽이 상해 큰 단백질까지 빠져나왔다.' },
 ];
 /* 결과 문장: 관찰(수와 자리)까지만 */
 const q1Text = d => { const p = d.kinds.filter(k => d.last.f[k] === 'pass').map(KN), b = d.kinds.filter(k => d.last.f[k] === 'bounce').map(KN), l = []; if (p.length) l.push('빠져나간 것: ' + p.join(' · ')); if (b.length) l.push('빠져나가지 못한 것: ' + b.join(' · ')); return `대 본 것 ${d.filterTried}/${d.kinds.length}${l.length ? ' · ' + l.join(' / ') : ' · 무리를 끌어 벽 아래로 내려 보세요.'}`; };
@@ -3011,7 +3027,7 @@ const WORKSHEET = () => ({
 });
 
 /* ═══════ 6-6 콩팥과 오줌의 생성 — 화면 연결 ═══════ */
-const APP_VERSION = '1.0', APP_DATE = '2026-12-24', TITLE = '콩팥과 오줌의 생성', FILE = '콩팥과오줌';
+const APP_VERSION = '1.1', APP_DATE = '2026-12-24', TITLE = '콩팥과 오줌의 생성', FILE = '콩팥과오줌';
 const { $, $$, icon, store, announce } = SS, RED = SS.REDUCED, clone = o => JSON.parse(JSON.stringify(o)), clampN = (v, a, b) => Math.min(b, Math.max(a, v));
 const MODES = ['sys', 'nephron', 'test'], KEY = { sys: 'sys', nephron: 'neph', test: 'test' };
 const newPerm = () => (TestModel.PERMS.includes(OPTIONS.perm) ? OPTIONS.perm : TestModel.PERMS[Math.floor(Math.random() * TestModel.PERMS.length)]);
@@ -3210,7 +3226,7 @@ Scenes.SLOTS.forEach(k => { const b = slots[k] = mk('button', 'kd-slot', '', map
 });
 function putName(k, v) {
   const G = GUIDE.neph; if (S.nephron.names[k]) { say('nephron', G.s3(dN())); return false; } ui.chip = null;
-  if (!NephronModel.nameOk(k, v)) { say('nephron', G.wrong(k), 'warn'); return false; }
+  if (!NephronModel.nameOk(k, v)) { say('nephron', G.wrong(k, v), 'warn'); return false; }
   S.nephron = NephronModel.name(S.nephron, k, v); const d = dN(), a = document.activeElement; if (a === slots[k] || a === chips[v]) { const n = Object.keys(chips).find(x => x !== v && !Object.values(S.nephron.names).includes(x)); setTimeout(() => (n ? chips[n] : q('nephron', '[data-act="next"]')).focus({ preventScroll: true }), 40); }
   say('nephron', d.stage3Done ? G.s3done() : G.s3(d), 'good'); return true;
 }
@@ -3388,7 +3404,15 @@ const mini3 = (host, api) => {
   function up() { if (fin() && !done.includes(F)) done.push(F); if (live) logMini('q3', ok() || done.length ? { g, done } : ''); api.update(); }
   const st0 = I.step; start(); return Object.assign(I, { guessed: () => g, cond0: () => F, ok, done: () => done, step(dt) { st0(dt); if (late != null) { late -= RED ? 9 : dt; if (late <= 0 && !I.L.busy) { late = null; w = 't'; I.show('t', c); up(); } } },
     guess(k, v) { if (done.length) return; g[k] = v; I.place(); up(); }, cond(f) { if (!ok()) return; F = f; start(); up(); }, reset() { g = { glucose: null, protein: null }; F = 'none'; done = []; start(); if (live) logMini('q3', ''); },
-    result() { if (!ok()) return '먼저 예측을 골라요. 그다음 조건을 바꾸며 포도당과 단백질을 옮겨 보세요.'; const l = done.map(q3Line); if (!fin()) l.push(w === 'g' ? `${TERMS.faults[F]} · 두 무리를 끌어 토리의 벽에 대 보세요.` : `${TERMS.faults[F]} · 세뇨관 속에 있는 것을 위로 끌어 보세요.`); if (done.length === 3) l.push(guessLine(g)); return l.join('\n'); } });
+    result() { if (!ok()) return '먼저 예측을 골라요. 그다음 조건을 바꾸며 포도당과 단백질을 옮겨 보세요.'; const l = done.map(q3Line); if (!fin()) l.push(w === 'g' ? `${TERMS.faults[F]} · 두 무리를 끌어 토리의 벽에 대 보세요.` : `${TERMS.faults[F]} · 세뇨관 속에 있는 것을 위로 끌어 보세요.`); if (done.length === 3) l.push(guessLine(g), guessWhy(g)); return l.join('\n'); } });
+};
+/* 예측과 결과가 다를 때 붙이는 까닭(세 조건을 모두 확인한 뒤에만) */
+const guessWhy = g => {
+  const l = [];
+  if (g.glucose === 'filter') l.push('포도당은 건강한 콩팥에서도 여과돼요. 오줌에 나온 까닭은 그다음 과정에 있어요.');
+  if (g.protein === 'reabsorb') l.push('단백질은 건강한 콩팥에서 여과되지 않으니 재흡수할 일이 없어요.');
+  if (g.glucose === 'secrete' || g.protein === 'secrete') l.push('포도당과 단백질은 분비되는 물질이 아니에요.');
+  return l.length ? l.join(' ') : '예측과 결과가 같아요.';
 };
 const guessLine = g => `내 예측 — 포도당이 검출된 사람: ${MV[g.glucose]} · 단백질이 검출된 사람: ${MV[g.protein]}`;
 const mb = (n, v, t) => `<button type="button" class="btn small" data-mini="${n}" data-v="${v}">${t}</button>`;
@@ -3399,7 +3423,7 @@ const minis = {
   q3: { title: '조건을 바꾸어 확인하기', how: '예측을 먼저 고른 다음 세 조건을 하나씩 해 봐요.', ar: '2/1', make: mini3,
     controls: () => `${[['glucose', '포도당이 검출된 사람'], ['protein', '단백질이 검출된 사람']].map(([k, t]) => `<div class="kd-mg"><b>${t}</b>${Object.entries(MV).map(([v, n]) => mb('g-' + k, v, n)).join('')}</div>`).join('')}<div class="kd-mg"><b>조건</b>${Q3F.map(f => mb('cond', f, TERMS.faults[f])).join('')}</div>`,
     act(I, n, v) { if (n === 'cond') I.cond(v); else I.guess(n.slice(2), v); },
-    sync(I, c) { c.querySelectorAll('[data-mini]').forEach(b => { const n = b.dataset.mini, v = b.dataset.v; if (n === 'cond') { b.disabled = !I.ok(); at(b, 'aria-pressed', I.ok() && I.cond0() === v); setT(b, TERMS.faults[v] + (I.done().includes(v) ? ' ✓' : '')); } else { const on = I.guessed()[n.slice(2)] === v; at(b, 'aria-pressed', on); b.disabled = I.done().length > 0 && !on; } }); } },
+    sync(I, c) { c.querySelectorAll('[data-mini]').forEach(b => { const n = b.dataset.mini, v = b.dataset.v; if (n === 'cond') { b.disabled = !I.ok(); at(b, 'aria-pressed', I.ok() && I.cond0() === v); setT(b, I.ok() ? TERMS.faults[v] + (I.done().includes(v) ? ' ✓' : '') : `조건 ${'가나다'[Q3F.indexOf(v)]}`); } else { const on = I.guessed()[n.slice(2)] === v; at(b, 'aria-pressed', on); b.disabled = I.done().length > 0 && !on; } }); } },
 };
 quest = Quest.create({ mount: $('#quiz'), key: 'q', min: 20, lead: LEAD, questions: QUESTIONS, minis, onProgress: (n, N) => SS.tabBadge('quest', n ? `${n}/${N}` : ''), onReport: () => Report.open() });
 
